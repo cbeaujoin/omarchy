@@ -105,7 +105,9 @@ Item {
     root.pulseListening = true
     root.pulseLoopsLeft = 3
     applyMode("listening")
-    listenPulseLoop.interval = Animations.loopMs(root.avatar, "listening")
+    // Faster bounce when the user's voice level is high.
+    var baseMs = Animations.loopMs(root.avatar, "listening")
+    listenPulseLoop.interval = Math.max(200, baseMs * (1 - 0.5 * root.voiceLevel))
     listenPulseLoop.restart()
   }
 
@@ -468,6 +470,11 @@ Item {
       var speed = Math.sqrt(vx * vx + vy * vy) * 1000;
       var want = Math.min(1, speed / 500);
       root.travel += (want - root.travel) * Math.min(1, dt / 70);
+      // Voice-driven stretch while listening: louder voice = bigger squash.
+      if (root.status === "listening" && root.voiceLevel > 0.01) {
+        root.stretchX = 1 + 0.10 * root.voiceLevel;
+        root.stretchY = 1 - 0.05 * root.voiceLevel;
+      }
       var p = internal.player;
       if (!p) return;
       p.frame(Date.now());
