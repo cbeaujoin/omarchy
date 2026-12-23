@@ -5,8 +5,9 @@
 // command, and maps each phase to an Omi animation. While listening, the
 // bounce is driven by the PipeWire voice level from hud.
 //
-// The phase label is computed locally (no i18n dependency) so the bubble
-// text matches what halo/ribbons show.
+// Design maps omikomorebi's plugin: Omi's ink follows the theme accent,
+// the bubble uses background/accent/foreground like the plugin, and the
+// phase label shows above Omi's head while listening/thinking/speaking.
 import QtQuick
 import Quickshell
 import qs.Commons
@@ -28,7 +29,8 @@ Item {
   readonly property string taskTag: hud ? hud.taskTag : ""
   readonly property string caption: hud ? hud.caption : ""
   readonly property color phaseColor: hud ? hud.phaseColor : Commons.Color.accent
-  readonly property color ink: "#4eff91"
+  // Omi's ink follows the theme accent, as in omikomorebi's ink="theme".
+  readonly property color ink: Commons.Color.accent
   readonly property color mist: hud ? hud.mist : Commons.Color.background
 
   readonly property real voiceLevel: hud ? hud.voiceLevel : 0
@@ -103,18 +105,18 @@ Item {
       animate: effect.opened && !Commons.Style.reduceMotion
     }
 
-    // ── Bubble (phase label above Omi's head) ─────────────────────────────
+    // ── Bubble (phase label above Omi's head, plugin design) ──────────────
     Rectangle {
       id: bubbleBg
       anchors.horizontalCenter: omi.horizontalCenter
       anchors.top: omi.top
-      anchors.topMargin: -Style.space(22)
-      width: bubbleText.implicitWidth + Style.space(12)
-      height: bubbleText.implicitHeight + Style.space(8)
+      anchors.topMargin: -Style.space(24)
+      width: Math.min(effect.omiSize - 16, Math.max(64, bubbleText.implicitWidth + 28))
+      height: bubbleText.implicitHeight + 20
+      radius: 10
       color: Commons.Color.background
       border.width: 1
-      border.color: effect.ink
-      radius: 6
+      border.color: Commons.Color.accent
       visible: effect.opened && effect.omiLabel !== "" && effect.omiLabel !== "Idle"
       opacity: effect.presence
       Behavior on opacity {
@@ -127,12 +129,11 @@ Item {
       textFormat: Text.PlainText
       text: effect.omiLabel
       anchors.centerIn: bubbleBg
-      font.family: Style.font.family
-      font.pixelSize: Style.font.caption
-      font.bold: true
-      color: effect.ink
-      style: Text.Outline
-      styleColor: Util.alpha(effect.mist, 0.5)
+      width: Math.min(bubbleBg.width - 28, implicitWidth)
+      wrapMode: Text.WordWrap
+      color: Commons.Color.foreground
+      font.family: Commons.Style.fontFamily
+      font.pixelSize: Commons.Style.fontPx(12 / 12)
       opacity: effect.presence
       Behavior on opacity {
         NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic }
