@@ -94,11 +94,11 @@ Item {
     Text {
       id: bubbleLabel
       textFormat: Text.PlainText
-      text: effect.label
+      text: "Listening"
       anchors.horizontalCenter: omi.horizontalCenter
       anchors.top: omi.bottom
       anchors.topMargin: Style.space(6)
-      visible: effect.label !== "" && effect.label !== "Idle"
+      visible: true
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       font.bold: true
