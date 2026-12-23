@@ -1,6 +1,7 @@
 var BUILTIN_EFFECTS = {
   halo: "effects/HaloEffect.qml",
-  ribbons: "effects/RibbonsEffect.qml"
+  ribbons: "effects/RibbonsEffect.qml",
+  omi: "effects/omi/Omi.qml"
 }
 
 function normalizePhase(raw) {
