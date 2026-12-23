@@ -4,14 +4,11 @@
 // shared hud (Voice.qml) for phase, voice level, caption, confirmation and
 // command, and maps each phase to an Omi animation. While listening, the
 // bounce is driven by the PipeWire voice level from hud.
-//
-// OmiAvatar is the canvas player (created in a follow-up task). Until then a
-// placeholder Rectangle marks the effect's slot so the effect loads and the
-// hud binding works end to end.
 import QtQuick
 import Quickshell
 import qs.Commons
 import qs.Commons as Commons
+import qs.plugins.voice.effects.omi
 
 Item {
   id: effect
@@ -39,10 +36,23 @@ Item {
   readonly property real tracking: Style.spaceReal(1.2)
   readonly property real stageScale: 0.96 + 0.04 * effect.presence
 
+  // Map the hud phase to Omi's status.
+  readonly property string omiStatus: {
+    if (!hud) return "idle"
+    if (hud.phase === "listening") return "listening"
+    if (hud.phase === "thinking") return "thinking"
+    if (hud.phase === "speaking") return "speaking"
+    if (hud.phase === "error") return "error"
+    return "idle"
+  }
+
+  // A destructive confirmation shows the warning animation.
+  readonly property bool omiWarning: hud ? hud.confirmation !== "" : false
+
   Connections {
     target: effect.hud
     function onRepaintRequested() {
-      placeholder.requestPaint()
+      omi.repaint()
     }
   }
 
@@ -62,29 +72,24 @@ Item {
       yScale: effect.stageScale
     }
 
-    // ── Placeholder (replaced by OmiAvatar) ────────────────────────────────
-    Canvas {
-      id: placeholder
+    // ── Omi ────────────────────────────────────────────────────────────────
+    OmiAvatar {
+      id: omi
       anchors.centerIn: parent
       width: effect.omiSize
       height: effect.omiSize
-      antialiasing: false
-      renderTarget: Canvas.FramebufferObject
-      onPaint: {
-        var ctx = getContext("2d")
-        ctx.reset()
-        ctx.clearRect(0, 0, width, height)
-        ctx.fillStyle = effect.phaseColor
-        ctx.globalAlpha = effect.opened ? 1 : 0
-        ctx.fillRect(0, 0, width, height)
-      }
+      status: effect.omiStatus
+      voiceLevel: effect.voiceLevel
+      warning: effect.omiWarning
+      ink: effect.ink
+      animate: effect.opened && !Commons.Style.reduceMotion
     }
 
     // ── Stop ───────────────────────────────────────────────────────────────
     Item {
       id: stopHitArea
-      anchors.horizontalCenter: placeholder.horizontalCenter
-      anchors.verticalCenter: placeholder.verticalCenter
+      anchors.horizontalCenter: omi.horizontalCenter
+      anchors.verticalCenter: omi.verticalCenter
       width: Style.space(20)
       height: Style.space(20)
 
