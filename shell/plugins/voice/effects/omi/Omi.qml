@@ -49,6 +49,10 @@ Item {
   // A destructive confirmation shows the warning animation.
   readonly property bool omiWarning: hud ? hud.confirmation !== "" : false
 
+  // A screen question shows the question animation while the engine waits
+  // for the user's answer about the screen.
+  readonly property bool omiQuestion: hud ? (hud.phase === "listening" && hud.caption !== "" && hud.confirmation === "") : false
+
   Connections {
     target: effect.hud
     function onRepaintRequested() {
@@ -81,6 +85,7 @@ Item {
       status: effect.omiStatus
       voiceLevel: effect.voiceLevel
       warning: effect.omiWarning
+      question: effect.omiQuestion
       ink: effect.ink
       animate: effect.opened && !Commons.Style.reduceMotion
     }
