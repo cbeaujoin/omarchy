@@ -35,7 +35,7 @@ Item {
   // The status → face vocabulary: phase maps to a kit mode via state_faces.
   property string status: "idle"
   property string overrideMode: ""
-  readonly property string stateMode: Animations.modeFor(root.avatar, status)
+  readonly property string stateMode: Animations.modeFor(root.app.state_faces, status)
   readonly property string mode: overrideMode !== "" ? overrideMode : stateMode
   property string shownMode: ""
 
@@ -106,7 +106,7 @@ Item {
     root.pulseLoopsLeft = 3
     applyMode("listening")
     // Faster bounce when the user's voice level is high.
-    var baseMs = Animations.loopMs(root.avatar, "listening")
+    var baseMs = Animations.loopMs(root.kit, "listening")
     listenPulseLoop.interval = Math.max(200, baseMs * (1 - 0.5 * root.voiceLevel))
     listenPulseLoop.restart()
   }
@@ -241,7 +241,7 @@ Item {
     }
   }
 
-  readonly property string label: Animations.label(root.avatar, mode)
+  readonly property string label: Animations.label(root.app.state_faces, mode)
 
   QtObject {
     id: internal
