@@ -24,13 +24,6 @@ var effects = [
     group: "State faces",
     label: "The character is awaiting confirmation",
     kind: "effect"
-  },
-  {
-    id: "question",
-    name: "Screen question",
-    group: "State faces",
-    label: "The character is asking about the screen",
-    kind: "effect"
   }
 ]
 
@@ -44,9 +37,8 @@ function app(stateFaces) {
 }
 
 // Phase → kit mode id, from the state_faces table.
-// The engine's phase enum (idle/listening/thinking/speaking/error) maps
-// 1:1; warning and question are added for destructive confirmation and
-// screen-question reactions.
+// The engine's phase enum (idle/listening/thinking/speaking/error) maps 1:1;
+// warning is added for destructive confirmations.
 function modeFor(stateFaces, status) {
   var map = stateFaces || {}
   if (map[status]) return map[status]

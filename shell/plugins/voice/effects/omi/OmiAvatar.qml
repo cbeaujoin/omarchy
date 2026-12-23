@@ -9,9 +9,9 @@ import "Paint.js" as Paint
 //
 // Draws one Omi kit mode on a Canvas, one colour (ink). `status` is the
 // Omarchy Voice phase (idle / listening / thinking / speaking / error) plus
-// the Omi-specific `warning` and `question`; `modeFor` maps it to a kit mode
-// from app.json state_faces. While speaking, `mouth` opens the talking bar.
-// `warning` plays an urgent red pulse; `question` plays the question mode.
+// the Omi-specific `warning`; `modeFor` maps it to a kit mode from app.json
+// state_faces. While speaking, `mouth` opens the talking bar.
+// `warning` plays an urgent red pulse.
 // `voiceLevel` (0..1, from the PipeWire meter in Voice.qml) speeds up the
 // listening bounce.
 Item {
@@ -86,10 +86,7 @@ Item {
   property bool warning: false
   property int warningLoopsLeft: 0
   readonly property bool warningAllowed:
-    warning && status === "idle" && !muted && ambient === ""
-
-  // Question mode: shown when a screen question is in play.
-  property bool question: false
+    warning && !muted && ambient === ""
 
   // Listening bounce: voiceLevel drives pulse speed/height while listening.
   property real voiceLevel: 0
@@ -165,11 +162,10 @@ Item {
   function currentMode() {
     if (overrideMode !== "") return overrideMode
     if (warning) return "warning"
-    if (question) return "question"
-    if (ambient === "settings") return Animations.modeFor(root.avatar, "idle")
+    if (ambient === "settings") return Animations.modeFor(root.app.state_faces, "idle")
     if (status === "sleeping") return "sleeping"
     if (media === "music" && status === "idle") return musicMode
-    return Animations.modeFor(root.avatar, status)
+    return Animations.modeFor(root.app.state_faces, status)
   }
 
   // Squash/stretch spring behaviors.
@@ -178,17 +174,6 @@ Item {
 
   property real stretchX: 1
   property real stretchY: 1
-
-  property bool hovered: false
-  property real breath: 0
-
-  SequentialAnimation {
-    id: breathLoop
-    running: root.hovered && root.fullMotion
-    loops: Animation.Infinite
-    NumberAnimation { target: root; property: "breath"; from: 0; to: 1; duration: 1500; easing.type: Easing.InOutSine }
-    NumberAnimation { target: root; property: "breath"; from: 1; to: 0; duration: 1500; easing.type: Easing.InOutSine }
-  }
 
   Timer {
     id: listenPulseStart
@@ -208,44 +193,6 @@ Item {
     onTriggered: root.stepWarning()
   }
 
-  // Talking mouth envelope (lip-sync while speaking).
-  property var ttsValues: []
-  property int ttsIndex: 0
-  property real ttsStep: 40
-
-  function playTts(values, duration) {
-    ttsValues = values || [];
-    ttsIndex = 0;
-    ttsStep = values && values.length > 0 && duration > 0
-      ? Math.max(20, (duration * 1000) / values.length)
-      : 40;
-    mouth = ttsValues.length > 0 ? ttsValues[0] : 0;
-    ttsTimer.restart();
-  }
-
-  Timer {
-    id: ttsTimer
-    interval: root.ttsStep
-    repeat: true
-    onTriggered: {
-      if (root.ttsIndex < root.ttsValues.length) {
-        root.mouth = root.ttsValues[root.ttsIndex++];
-      } else {
-        root.mouth = 0;
-        running = false;
-      }
-    }
-  }
-
-  Timer {
-    id: squashTimer
-    interval: 130
-    onTriggered: {
-      root.stretchX = 1;
-      root.stretchY = 1;
-    }
-  }
-
   readonly property string label: Animations.label(root.app.state_faces, mode)
 
   QtObject {
@@ -255,19 +202,18 @@ Item {
     property var frameRects: null
   }
 
-  function paintKey(p, rects) {
+  function paintKey(rects) {
     var L = Paint.layout(width, height, root.kit.view, root.kit.grid, root.dpr);
     var mouthAlpha = root.talkingMouth ? root.mouth.toFixed(2) : (0).toFixed(2);
     var key = [width, height, root.avatar, root.ink,
                root.fullMotion ? root.crt : 1, root.hideMouth, root.muted,
                root.shownMode, root.thickFrame,
                root.talkingMouth ? root.mouth.toFixed(2) : (0).toFixed(2),
-               root.warning ? 1 : 0, root.question ? 1 : 0,
+               root.warning ? 1 : 0,
                mouthAlpha];
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i];
       if (r.o <= 0.001 || r.w <= 0 || r.h <= 0) continue;
-      const grow = root.thickFrame && r.role === "frame" ? 5 : 0;
       const d = Paint.rect(r, L, { sx: root.stretchX,
                                    sy: root.stretchY });
       if (d) key.push(r.role, d[0], d[1], d[2], d[3], r.o.toFixed(2));
@@ -294,12 +240,6 @@ Item {
 
   function lookCenter() {
     lookAt(0, 0);
-  }
-
-  function cancelSpin() {
-    if (!root.spinning) return;
-    spinTimer.stop();
-    root.spinning = false;
   }
 
   function applyMode(id) {
@@ -350,7 +290,6 @@ Item {
     if (root.warning) root.beginWarning(); else root.stopWarning()
     applyMode(currentMode())
   }
-  onQuestionChanged: { applyMode(currentMode()) }
   onAnimateChanged: {
     if (internal.player) internal.player.animate = animate;
     root.repaint();
@@ -362,9 +301,6 @@ Item {
 
   // The kit has no mouth pieces, so Omi's talking bar is drawn here under the
   // eyes, opened by the audio envelope while speaking.
-  property bool mouthHover: false
-  property real hoverPulse: 0
-
   Canvas {
     id: canvas
     anchors.fill: parent
@@ -380,7 +316,7 @@ Item {
       var L = Paint.layout(width, height, root.kit.view, root.kit.grid, root.dpr);
       var s = L.s, ox = L.ox, oy = L.oy, px = L.px, py = L.py;
       var sx = root.stretchX;
-      var sy = root.stretchY * (1 + (root.fullMotion ? 0.014 * root.breath : 0));
+      var sy = root.stretchY;
       var crtOn = root.fullMotion && root.crt < 0.999;
       if (crtOn) {
         var ccx = width / 2;
@@ -434,28 +370,6 @@ Item {
         var open = 4 + (mouthSpan - 4) * root.mouth;
         var my0 = mouthY1 - open;
         if (mx1 > mx0) ctx.fillRect(mx0, my0, mx1 - mx0, mouthY1 - my0);
-      } else if (root.talkingMouth && root.mouthHover) {
-        var hx0 = Math.round(px + (ma[0] * s + ox - px) * sx);
-        var hx1 = Math.round(px + (ma[2] * s + ox - px) * sx);
-        var hoverOpen = 4 + 6 * root.hoverPulse;
-        if (hx1 > hx0) ctx.fillRect(hx0, mouthY1 - hoverOpen, hx1 - hx0, hoverOpen);
-      }
-
-      // Question mark overlay when a screen question is active.
-      if (root.question) {
-        ctx.fillStyle = root.ink;
-        ctx.globalAlpha = 1;
-        var qx = px + (150 * s + ox - px) * sx;
-        var qy = py + (150 * s + oy - py) * sy;
-        var qr = 14 * s;
-        ctx.beginPath();
-        ctx.arc(qx, qy, qr, 0.2 * Math.PI, 0.8 * Math.PI);
-        ctx.lineWidth = Math.max(2, 3 * s);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(qx - 2 * s, qy + qr * 0.6);
-        ctx.lineTo(qx + 2 * s, qy + qr * 0.6);
-        ctx.stroke();
       }
 
       ctx.globalAlpha = 1;
@@ -483,15 +397,19 @@ Item {
       var want = Math.min(1, speed / 500);
       root.travel += (want - root.travel) * Math.min(1, dt / 70);
       // Voice-driven stretch while listening: louder voice = bigger squash.
+      // Decay back to rest when listening stops or the level drops.
       if (root.status === "listening" && root.voiceLevel > 0.01) {
         root.stretchX = 1 + 0.10 * root.voiceLevel;
         root.stretchY = 1 - 0.05 * root.voiceLevel;
+      } else {
+        root.stretchX = 1;
+        root.stretchY = 1;
       }
       var p = internal.player;
       if (!p) return;
       p.frame(Date.now());
       var rects = p.rects();
-      var key = root.paintKey(p, rects);
+      var key = root.paintKey(rects);
       if (key !== "" && key === internal.paintedKey) return;
       internal.paintedKey = key;
       internal.frameRects = rects;

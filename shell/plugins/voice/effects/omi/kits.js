@@ -9851,8 +9851,7 @@ var apps = {
     "speaking": "idle",
     "sleeping": "sleeping",
     "error": "warning",
-    "warning": "warning",
-    "question": "question"
+    "warning": "warning"
   },
   "idle_moods": {
     "calm": [
