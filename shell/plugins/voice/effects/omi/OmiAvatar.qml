@@ -63,6 +63,10 @@ Item {
   // Ink: the host accent.
   property color ink: "#4eff91"
 
+  // Thick frame for bar size, hide mouth for panels.
+  property bool thickFrame: false
+  property bool hideMouth: false
+
   // Squash/stretch springs.
   property real gooFactor: 0.014
   property real gooMax: 0.20
@@ -252,13 +256,13 @@ Item {
 
   function paintKey(p, rects) {
     var L = Paint.layout(width, height, root.kit.view, root.kit.grid, root.dpr);
-    var mouthAlpha = root.talkingMouth ? root.mouth.toFixed(2) : 0;
+    var mouthAlpha = root.talkingMouth ? root.mouth.toFixed(2) : (0).toFixed(2);
     var key = [width, height, root.avatar, root.ink,
                root.fullMotion ? root.crt : 1, root.hideMouth, root.muted,
                root.shownMode, root.thickFrame,
-               root.talkingMouth ? root.mouth.toFixed(2) : 0,
+               root.talkingMouth ? root.mouth.toFixed(2) : (0).toFixed(2),
                root.warning ? 1 : 0, root.question ? 1 : 0,
-               mouthAlpha.toFixed(2)];
+               mouthAlpha];
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i];
       if (r.o <= 0.001 || r.w <= 0 || r.h <= 0) continue;
@@ -350,7 +354,7 @@ Item {
 
   // The kit has no mouth pieces, so Omi's talking bar is drawn here under the
   // eyes, opened by the audio envelope while speaking.
-  property real mouthHover: false
+  property bool mouthHover: false
   property real hoverPulse: 0
 
   Canvas {
