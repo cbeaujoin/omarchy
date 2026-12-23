@@ -1,5 +1,4 @@
 .pragma library
-import "kits.js" as Kits
 
 // The single animation library for the Omi voice effect.
 //
@@ -7,9 +6,9 @@ import "kits.js" as Kits
 // phase lives here: the phase→mode map from the kit's app.json state_faces,
 // its app-level idle moods, and the few effects the avatar draws itself.
 //
-// `Kits.kits` / `Kits.apps` come from kits.js (kit.json + app.json bundled).
-// `avatar` selects the pack; `app` carries our tables (state_faces, idle
-// moods, anchors, motion capabilities) so the kit stays pure design data.
+// Unlike omikomorebi's version, this file does not import kits.js. The
+// caller (OmiAvatar.qml) passes the kit/apps data directly, so qmllint can
+// lint this file without resolving the kits module.
 
 var effects = [
   {
@@ -40,88 +39,26 @@ var groupOrder = [
   "Actions", "Requests", "State faces", ""
 ]
 
-function kit(avatar) {
-  return Kits.kits[avatar] || Kits.kits[Kits.defaultAvatar] || {}
+function app(stateFaces) {
+  return stateFaces || {}
 }
 
-function app(avatar) {
-  return Kits.apps[avatar] || Kits.apps[Kits.defaultAvatar] || {}
-}
-
-function name(avatar) {
-  var meta = app(avatar)
-  return String(meta.name || avatar || "")
-}
-
-function faces(avatar) {
-  var out = []
-  var raw = kit(avatar).modes || []
-  for (var i = 0; i < raw.length; i++) {
-    var mode = raw[i]
-    out.push({
-      id: String(mode.id),
-      name: String(mode.name || mode.id),
-      group: String(mode.group || ""),
-      label: String(mode.label || ""),
-      kind: String(mode.kind || "state")
-    })
-  }
-  return out
-}
-
-function all(avatar) {
-  return faces(avatar).concat(effects)
-}
-
-function sorted(avatar) {
-  var list = all(avatar)
-  list.sort(function (a, b) {
-    var ga = groupOrder.indexOf(a.group)
-    var gb = groupOrder.indexOf(b.group)
-    if (ga !== gb) return ga - gb
-    return String(a.name).localeCompare(String(b.name))
-  })
-  return list
-}
-
-function find(avatar, id) {
-  var list = all(avatar)
-  for (var i = 0; i < list.length; i++) {
-    if (list[i].id === id) return list[i]
-  }
-  return null
-}
-
-function label(avatar, id) {
-  var found = find(avatar, id)
-  return found ? found.label : ""
-}
-
-function hasMode(avatar, id) {
-  var raw = kit(avatar).modes || []
-  for (var i = 0; i < raw.length; i++) {
-    if (String(raw[i].id) === String(id)) return true
-  }
-  return false
-}
-
-// Phase → kit mode id, from the active character's state_faces table.
+// Phase → kit mode id, from the state_faces table.
 // The engine's phase enum (idle/listening/thinking/speaking/error) maps
 // 1:1; warning and question are added for destructive confirmation and
 // screen-question reactions.
-function modeFor(avatar, status) {
-  var map = app(avatar).state_faces || {}
+function modeFor(stateFaces, status) {
+  var map = stateFaces || {}
   if (map[status]) return map[status]
   if (map.idle) return map.idle
-  var modes = kit(avatar).modes || []
-  return modes.length ? String(modes[0].id) : "logo"
+  return "idle"
 }
 
 // One loop of a mode's own animations (duration + rest), in milliseconds.
 // Used by the idle listening pulse: three loops, pause, repeat.
-function loopMs(avatar, id) {
-  var raw = kit(avatar).modes || []
-  var animations = kit(avatar).animations || {}
+function loopMs(kitData, id) {
+  var raw = kitData.modes || []
+  var animations = kitData.animations || {}
   for (var i = 0; i < raw.length; i++) {
     if (String(raw[i].id) !== id) continue
     var longest = 0
@@ -139,8 +76,8 @@ function loopMs(avatar, id) {
   return 2000
 }
 
-function hold(avatar, id) {
-  var raw = kit(avatar).modes || []
+function hold(kitData, id) {
+  var raw = kitData.modes || []
   for (var i = 0; i < raw.length; i++) {
     if (String(raw[i].id) === id) {
       var held = Number(raw[i].hold)
@@ -150,10 +87,17 @@ function hold(avatar, id) {
   return 1.5
 }
 
+function label(stateFaces, id) {
+  var map = stateFaces || {}
+  for (var key in map) {
+    if (map[key] === id) return key
+  }
+  return id
+}
+
 if (typeof module !== "undefined") module.exports = {
   modeFor: modeFor,
   loopMs: loopMs,
   hold: hold,
-  label: label,
-  hasMode: hasMode
+  label: label
 };
