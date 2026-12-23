@@ -28,7 +28,7 @@ Item {
   readonly property string taskTag: hud ? hud.taskTag : ""
   readonly property string caption: hud ? hud.caption : ""
   readonly property color phaseColor: hud ? hud.phaseColor : Commons.Color.accent
-  readonly property color ink: Commons.Color.accent
+  readonly property color ink: "#4eff91"
   readonly property color mist: hud ? hud.mist : Commons.Color.background
 
   readonly property real voiceLevel: hud ? hud.voiceLevel : 0
@@ -104,14 +104,29 @@ Item {
     }
 
     // ── Bubble (phase label above Omi's head) ─────────────────────────────
-    Text {
-      id: bubbleLabel
-      textFormat: Text.PlainText
-      text: effect.omiLabel
+    Rectangle {
+      id: bubbleBg
       anchors.horizontalCenter: omi.horizontalCenter
       anchors.top: omi.top
       anchors.topMargin: -Style.space(22)
+      width: bubbleText.implicitWidth + Style.space(12)
+      height: bubbleText.implicitHeight + Style.space(8)
+      color: Commons.Color.background
+      border.width: 1
+      border.color: effect.ink
+      radius: 6
       visible: effect.opened && effect.omiLabel !== "" && effect.omiLabel !== "Idle"
+      opacity: effect.presence
+      Behavior on opacity {
+        NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic }
+      }
+    }
+
+    Text {
+      id: bubbleText
+      textFormat: Text.PlainText
+      text: effect.omiLabel
+      anchors.centerIn: bubbleBg
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       font.bold: true
