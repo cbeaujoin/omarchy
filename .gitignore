@@ -8,3 +8,6 @@ __pycache__/
 # Go cores, built for tests and by omarchy dev link
 /cmd/*/build/
 /bin/omarchy-*-core
+
+# Local-only agent strategy notes — never committed
+AGENT.md
