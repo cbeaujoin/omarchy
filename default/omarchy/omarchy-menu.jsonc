@@ -131,6 +131,7 @@
   "appearance.voice-effect": {"icon":"󰍬","label":"Omavoice Effect"},
   "appearance.voice-effect.halo": {"icon":"󰍬","label":"Eclipse Halo","checked":"[[ \"$(omarchy-voice effect --current)\" == \"halo\" ]]","action":"omarchy-voice effect halo"},
   "appearance.voice-effect.ribbons": {"icon":"󰍬","label":"Harmonic Ribbons","checked":"[[ \"$(omarchy-voice effect --current)\" == \"ribbons\" ]]","action":"omarchy-voice effect ribbons"},
+  "appearance.voice-effect.omi": {"icon":"󰍬","label":"Omi","checked":"[[ \"$(omarchy-voice effect --current)\" == \"omi\" ]]","action":"omarchy-voice effect omi"},
   "appearance.branding": {"icon":"","iconFont":"omarchy","label":"Branding"},
   "appearance.branding.screensaver": {"icon":"󱄄","label":"Screensaver"},
   "appearance.branding.about": {"icon":"","label":"About"},
