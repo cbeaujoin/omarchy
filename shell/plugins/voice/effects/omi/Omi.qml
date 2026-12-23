@@ -41,16 +41,17 @@ Item {
   readonly property string command: hud ? hud.command : ""
 
   readonly property int omiSize: 160
-  readonly property real tracking: Style.spaceReal(1.2)
 
-  // Local phase label: matches halo/ribbons without i18n dependency.
-  readonly property string omiLabel: {
-    if (!hud) return ""
-    if (hud.phase === "listening") return "Listening"
-    if (hud.phase === "thinking") return "Thinking"
-    if (hud.phase === "speaking") return "Speaking"
-    if (hud.phase === "error") return "Voice Error"
-    return "Idle"
+  // Bubble text follows the plugin: confirmation command first, then the
+  // caption, then the localized phase label while the HUD is active.
+  readonly property string bubbleContent: {
+    if (!hud || !hud.opened) return ""
+    if (effect.confirmation !== "") {
+      return effect.command !== "" ? effect.command : effect.label
+    }
+    if (effect.caption !== "") return effect.caption
+    if (hud.phase && hud.phase !== "idle") return effect.label
+    return ""
   }
 
   // Map the hud phase to Omi's status.
@@ -65,10 +66,6 @@ Item {
 
   // A destructive confirmation shows the warning animation.
   readonly property bool omiWarning: hud ? hud.confirmation !== "" : false
-
-  // A screen question shows the question animation while the engine waits
-  // for the user's answer about the screen.
-  readonly property bool omiQuestion: hud ? (hud.phase === "listening" && hud.caption !== "" && hud.confirmation === "") : false
 
   function aimGaze(px, py) {
     var win = effect.Window.window
@@ -137,16 +134,14 @@ Item {
       status: effect.omiStatus
       voiceLevel: effect.voiceLevel
       warning: effect.omiWarning
-      question: effect.omiQuestion
       ink: effect.ink
       animate: effect.opened && !Commons.Style.reduceMotion
     }
 
-    // ── Bubble (phase label, plugin design and placement) ─────────────────
+    // ── Bubble (plugin design and placement) ──────────────────────────────
     Rectangle {
       id: bubbleBg
-      visible: effect.opened && effect.omiLabel !== "" && effect.omiLabel !== "Idle"
-      opacity: effect.presence
+      visible: effect.opened && effect.bubbleContent !== ""
       width: Math.min(effect.omiSize - 16, Math.max(64, bubbleText.implicitWidth + 28))
       height: bubbleText.implicitHeight + 20
       readonly property var placement: BubbleLayout.place(
@@ -160,25 +155,18 @@ Item {
       color: Commons.Color.background
       border.width: 1
       border.color: Commons.Color.accent
-      Behavior on opacity {
-        NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic }
-      }
     }
 
     Text {
       id: bubbleText
       textFormat: Text.PlainText
-      text: effect.omiLabel
+      text: effect.bubbleContent
       anchors.centerIn: bubbleBg
       width: Math.min(bubbleBg.width - 28, implicitWidth)
       wrapMode: Text.WordWrap
       color: Commons.Color.foreground
       font.family: Commons.Style.fontFamily
       font.pixelSize: Commons.Style.fontPx(12 / 12)
-      opacity: effect.presence
-      Behavior on opacity {
-        NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic }
-      }
     }
 
     // ── Stop ───────────────────────────────────────────────────────────────
