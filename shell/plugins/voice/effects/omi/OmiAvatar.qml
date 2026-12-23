@@ -82,9 +82,8 @@ Item {
   // The talking mouth: 0 closed, 1 open.
   property real mouth: 0
 
-  // Warning pulse: urgent red, faster when voiceLevel is high.
+  // Warning pulse: urgent red + bounce, loops while a confirmation is open.
   property bool warning: false
-  property int warningLoopsLeft: 0
   readonly property bool warningAllowed:
     warning && !muted && ambient === ""
 
@@ -95,7 +94,6 @@ Item {
     status === "listening" && !muted && ambient === ""
 
   function stopPulse() {
-    listenPulseLoop.stop()
     pulseListening = false
     pulseLoopsLeft = 0
   }
@@ -104,24 +102,18 @@ Item {
 
   function beginPulse() {
     if (!root.pulseAllowed || root.pulseListening) return
-    root.pulseListening = true
-    root.pulseLoopsLeft = 3
-    applyMode("listening")
     // Faster bounce when the user's voice level is high.
     var baseMs = Animations.loopMs(root.kit, "listening")
     listenPulseLoop.interval = Math.max(200, baseMs * (1 - 0.5 * root.voiceLevel))
-    listenPulseLoop.restart()
+    root.pulseLoopsLeft = 3
+    root.pulseListening = true
+    applyMode("listening")
   }
 
   function stepPulse() {
-    if (!root.pulseAllowed) {
-      root.stopPulse()
-      return
-    }
+    if (!root.pulseAllowed || !root.pulseListening) return
     root.pulseLoopsLeft -= 1
-    if (root.pulseLoopsLeft > 0) {
-      listenPulseLoop.restart()
-    } else {
+    if (root.pulseLoopsLeft <= 0) {
       root.pulseListening = false
       root.pulseLoopsLeft = 0
       applyMode(root.currentMode())
@@ -130,31 +122,18 @@ Item {
 
   // Warning pulse: urgent red + bounce, loops while a confirmation is open.
   function stopWarning() {
-    warningPulseLoop.stop()
-    warningListening = false
-    warningLoopsLeft = 0
-    applyMode(root.currentMode())
+    root.warningBounce = false
   }
 
-  property bool warningListening: false
-
   function beginWarning() {
-    if (!root.warningAllowed || root.warningListening) return
-    root.warningListening = true
-    root.warningLoopsLeft = 0  // infinite until warning clears
+    if (!root.warningAllowed) return
     applyMode("warning")
-    warningPulseLoop.interval = 600
-    warningPulseLoop.restart()
   }
 
   function stepWarning() {
-    if (!root.warningAllowed) {
-      root.stopWarning()
-      return
-    }
+    if (!root.warningAllowed) return
     // Toggle bounce height on each tick for the warning pulse.
     root.warningBounce = !root.warningBounce
-    warningPulseLoop.restart()
   }
 
   property bool warningBounce: false
@@ -184,12 +163,17 @@ Item {
 
   Timer {
     id: listenPulseLoop
+    repeat: true
+    running: root.pulseAllowed && root.pulseListening
     onTriggered: root.stepPulse()
   }
 
   Timer {
     id: warningPulseLoop
     interval: 600
+    repeat: true
+    running: root.warningAllowed
+    onRunningChanged: if (!running) root.warningBounce = false
     onTriggered: root.stepWarning()
   }
 
@@ -210,6 +194,7 @@ Item {
                root.shownMode, root.thickFrame,
                root.talkingMouth ? root.mouth.toFixed(2) : (0).toFixed(2),
                root.warning ? 1 : 0,
+               root.warningBounce ? 1 : 0,
                mouthAlpha];
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i];
