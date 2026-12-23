@@ -5,14 +5,16 @@
 // command, and maps each phase to an Omi animation. While listening, the
 // bounce is driven by the PipeWire voice level from hud.
 //
-// Design maps omikomorebi's plugin: Omi's ink follows the theme accent,
-// the bubble uses background/accent/foreground like the plugin, and the
-// phase label shows above Omi's head while listening/thinking/speaking.
+// Design maps omikomorebi's plugin: Omi's ink is the plugin's Omarchy preset
+// green, the bubble uses background/accent/foreground like the plugin with
+// its placement rules, and the eyes follow the global pointer.
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.plugins.voice.effects
+import "BubbleLayout.js" as BubbleLayout
 
 Item {
   id: effect
@@ -29,17 +31,17 @@ Item {
   readonly property string taskTag: hud ? hud.taskTag : ""
   readonly property string caption: hud ? hud.caption : ""
   readonly property color phaseColor: hud ? hud.phaseColor : Commons.Color.accent
-  // Omi's ink follows the theme accent, as in omikomorebi's ink="theme".
-  readonly property color ink: Commons.Color.accent
+  // omikomorebi's "Omarchy" ink preset; the plugin default is not the theme
+  // accent.
+  readonly property color ink: "#9ece6a"
   readonly property color mist: hud ? hud.mist : Commons.Color.background
 
   readonly property real voiceLevel: hud ? hud.voiceLevel : 0
   readonly property string confirmation: hud ? hud.confirmation : ""
   readonly property string command: hud ? hud.command : ""
 
-  readonly property int omiSize: Style.space(160)
+  readonly property int omiSize: 160
   readonly property real tracking: Style.spaceReal(1.2)
-  readonly property real stageScale: 0.96 + 0.04 * effect.presence
 
   // Local phase label: matches halo/ribbons without i18n dependency.
   readonly property string omiLabel: {
@@ -68,6 +70,23 @@ Item {
   // for the user's answer about the screen.
   readonly property bool omiQuestion: hud ? (hud.phase === "listening" && hud.caption !== "" && hud.confirmation === "") : false
 
+  function aimGaze(px, py) {
+    var win = effect.Window.window
+    var screen = win ? win.screen : null
+    var sx = screen ? screen.x : 0
+    var sy = screen ? screen.y : 0
+    omi.lookAtPoint(px, py, sx, sy, Math.max(240, effect.omiSize * 1.4))
+  }
+
+  onOpenedChanged: {
+    if (effect.opened) {
+      gazeTimer.restart()
+    } else {
+      gazeTimer.stop()
+      omi.lookCenter()
+    }
+  }
+
   Connections {
     target: effect.hud
     function onRepaintRequested() {
@@ -75,26 +94,44 @@ Item {
     }
   }
 
+  // The global pointer feeds the eyes, the same 4 Hz cadence the plugin
+  // daemon uses. Only polled while the HUD is open.
+  Process {
+    id: cursorProcess
+    command: ["hyprctl", "cursorpos"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var raw = String(text || "").trim()
+        var match = raw.match(/(-?\d+)\s*,\s*(-?\d+)/)
+        if (match) effect.aimGaze(parseInt(match[1], 10), parseInt(match[2], 10))
+      }
+    }
+  }
+
+  Timer {
+    id: gazeTimer
+    interval: 250
+    repeat: true
+    triggeredOnStart: true
+    running: effect.opened
+    onTriggered: {
+      if (!cursorProcess.running) cursorProcess.running = true
+    }
+  }
+
   Item {
     id: stage
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    anchors.rightMargin: Style.space(10)
-    anchors.bottomMargin: Style.space(8)
-    width: Math.min(parent.width - Style.space(20), Style.space(410))
-    height: Style.space(148)
+    anchors.fill: parent
     opacity: effect.presence
-    transform: Scale {
-      origin.x: parent.width / 2
-      origin.y: parent.height / 2
-      xScale: effect.stageScale
-      yScale: effect.stageScale
-    }
 
     // ── Omi ────────────────────────────────────────────────────────────────
     OmiAvatar {
       id: omi
-      anchors.centerIn: parent
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      anchors.rightMargin: 8
+      anchors.bottomMargin: 8
       width: effect.omiSize
       height: effect.omiSize
       status: effect.omiStatus
@@ -105,20 +142,24 @@ Item {
       animate: effect.opened && !Commons.Style.reduceMotion
     }
 
-    // ── Bubble (phase label above Omi's head, plugin design) ──────────────
+    // ── Bubble (phase label, plugin design and placement) ─────────────────
     Rectangle {
       id: bubbleBg
-      anchors.horizontalCenter: omi.horizontalCenter
-      anchors.top: omi.top
-      anchors.topMargin: -Style.space(24)
+      visible: effect.opened && effect.omiLabel !== "" && effect.omiLabel !== "Idle"
+      opacity: effect.presence
       width: Math.min(effect.omiSize - 16, Math.max(64, bubbleText.implicitWidth + 28))
       height: bubbleText.implicitHeight + 20
+      readonly property var placement: BubbleLayout.place(
+        { x: omi.x, y: omi.y, w: omi.width, h: omi.height },
+        { w: stage.width, h: stage.height },
+        { w: width, h: height },
+        { gap: 10, edge: 8, topEdge: 60, avoid: [] })
+      x: placement.x
+      y: placement.y
       radius: 10
       color: Commons.Color.background
       border.width: 1
       border.color: Commons.Color.accent
-      visible: effect.opened && effect.omiLabel !== "" && effect.omiLabel !== "Idle"
-      opacity: effect.presence
       Behavior on opacity {
         NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic }
       }
