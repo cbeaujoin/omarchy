@@ -4,6 +4,9 @@
 // shared hud (Voice.qml) for phase, voice level, caption, confirmation and
 // command, and maps each phase to an Omi animation. While listening, the
 // bounce is driven by the PipeWire voice level from hud.
+//
+// The phase label is computed locally (no i18n dependency) so the bubble
+// text matches what halo/ribbons show.
 import QtQuick
 import Quickshell
 import qs.Commons
@@ -35,6 +38,16 @@ Item {
   readonly property int omiSize: Style.space(160)
   readonly property real tracking: Style.spaceReal(1.2)
   readonly property real stageScale: 0.96 + 0.04 * effect.presence
+
+  // Local phase label: matches halo/ribbons without i18n dependency.
+  readonly property string omiLabel: {
+    if (!hud) return ""
+    if (hud.phase === "listening") return "Listening"
+    if (hud.phase === "thinking") return "Thinking"
+    if (hud.phase === "speaking") return "Speaking"
+    if (hud.phase === "error") return "Voice Error"
+    return "Idle"
+  }
 
   // Map the hud phase to Omi's status.
   readonly property string omiStatus: {
@@ -90,15 +103,15 @@ Item {
       animate: effect.opened && !Commons.Style.reduceMotion
     }
 
-    // ── Bubble (label while active) ────────────────────────────────────────
+    // ── Bubble (phase label above Omi's head) ─────────────────────────────
     Text {
       id: bubbleLabel
       textFormat: Text.PlainText
-      text: "Listening"
+      text: effect.omiLabel
       anchors.horizontalCenter: omi.horizontalCenter
-      anchors.top: omi.bottom
-      anchors.topMargin: Style.space(6)
-      visible: true
+      anchors.top: omi.top
+      anchors.topMargin: -Style.space(22)
+      visible: effect.opened && effect.omiLabel !== "" && effect.omiLabel !== "Idle"
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       font.bold: true
