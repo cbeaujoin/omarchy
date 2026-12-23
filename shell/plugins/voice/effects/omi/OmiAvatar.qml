@@ -2,6 +2,7 @@ import QtQuick
 import "kits.js" as Kits
 import "omi.js" as OmiPlayer
 import "Animations.js" as Animations
+import "Gaze.js" as Gaze
 import "Paint.js" as Paint
 
 // Omi canvas player for the voice effect.
@@ -282,6 +283,13 @@ Item {
 
   function lookAt(dx, dy) {
     if (internal.player) internal.player.look(dx, dy);
+  }
+
+  // The pointer is global; the item is screen-local. `reach` is how far, in
+  // pixels, gives the eyes their full tilt.
+  function lookAtPoint(px, py, screenX, screenY, reach) {
+    var v = Gaze.aim(px, py, screenX, screenY, x, y, width, height, reach);
+    lookAt(v[0], v[1]);
   }
 
   function lookCenter() {
