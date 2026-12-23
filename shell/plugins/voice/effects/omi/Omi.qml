@@ -25,14 +25,14 @@ Item {
   readonly property string taskTag: hud ? hud.taskTag : ""
   readonly property string caption: hud ? hud.caption : ""
   readonly property color phaseColor: hud ? hud.phaseColor : Commons.Color.accent
-  readonly property color ink: hud ? hud.ink : Commons.Color.popups.text
+  readonly property color ink: Commons.Color.accent
   readonly property color mist: hud ? hud.mist : Commons.Color.background
 
   readonly property real voiceLevel: hud ? hud.voiceLevel : 0
   readonly property string confirmation: hud ? hud.confirmation : ""
   readonly property string command: hud ? hud.command : ""
 
-  readonly property int omiSize: Style.space(240)
+  readonly property int omiSize: Style.space(160)
   readonly property real tracking: Style.spaceReal(1.2)
   readonly property real stageScale: 0.96 + 0.04 * effect.presence
 
@@ -88,6 +88,27 @@ Item {
       question: effect.omiQuestion
       ink: effect.ink
       animate: effect.opened && !Commons.Style.reduceMotion
+    }
+
+    // ── Bubble (label while active) ────────────────────────────────────────
+    Text {
+      id: bubbleLabel
+      textFormat: Text.PlainText
+      text: effect.label
+      anchors.horizontalCenter: omi.horizontalCenter
+      anchors.top: omi.bottom
+      anchors.topMargin: Style.space(6)
+      visible: effect.label !== "" && effect.label !== "Idle"
+      font.family: Style.font.family
+      font.pixelSize: Style.font.caption
+      font.bold: true
+      color: effect.ink
+      style: Text.Outline
+      styleColor: Util.alpha(effect.mist, 0.5)
+      opacity: effect.presence
+      Behavior on opacity {
+        NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic }
+      }
     }
 
     // ── Stop ───────────────────────────────────────────────────────────────
