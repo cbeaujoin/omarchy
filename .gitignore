@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 
 .claude/
+
+# Local-only agent strategy notes — never committed
+AGENT.md
