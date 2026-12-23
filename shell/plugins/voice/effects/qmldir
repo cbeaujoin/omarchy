@@ -1,3 +1,4 @@
 module qs.plugins.voice.effects
 
 Mist 1.0 Mist.qml
+OmiAvatar 1.0 omi/OmiAvatar.qml

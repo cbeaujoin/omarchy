@@ -8,7 +8,7 @@ import QtQuick
 import Quickshell
 import qs.Commons
 import qs.Commons as Commons
-import qs.plugins.voice.effects.omi
+import qs.plugins.voice.effects
 
 Item {
   id: effect
